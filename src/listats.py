@@ -5,7 +5,6 @@ import numpy as np
 import pandas as pd
 
 import json
-from bs4 import BeautifulSoup as bs
 import time
 
 import datetime
@@ -80,28 +79,22 @@ def loadTournamentJson(trId):
     return data
 
 def loadTournamentTeamResult(trId, teamId):
+    place = 9999
+    score = 0
+    isIndividual = False
+
     try:
-        req = Request('https://lichess.org/tournament/'+trId+'/teams')
-        response = urlopen(req).read()
-    
-        place = 9999
-        score = 0
-        isIndividual = False
-    
-        soup = bs(response, features='html.parser')
-        for row in soup.find_all('tr'):
-            #href = row.find('a', href='/tournament/'+trId+'/team/'+teamId)
-            href = row.select('a[href*='+teamId+']') # select href containing team id
-            if href:
-                tdPlace = row.find('td', {'class': 'rank'})
-                if tdPlace:
-                    place = tdPlace.text
-                    
-                tdScore = row.find('td', {'class': 'total'})
-                if tdScore:
-                    score = tdScore.text
-                    
-                break # stop searching
+        data = loadJson('https://lichess.org/api/tournament/' + trId + '/teams')
+        teams = data.get('teams', []) if isinstance(data, dict) else data
+
+        if len(teams) == 0:
+            isIndividual = True
+        else:
+            for team in teams:
+                if team['id'] == teamId:
+                    place = team['rank']
+                    score = team['score']
+                    break # stop searching
 
     except BaseException as exception:
         print('Can\'t get team place and score for {}: {}, is it individual arena?'.format(trId, type(exception).__name__)) 
